@@ -59,6 +59,17 @@ The plugin makes HTTPS requests to `api.cleanedweb.com` (runs, key check), `app.
 
 See [PRIVACY.md](PRIVACY.md) and the [CleanedWeb privacy policy](https://cleanedweb.com/legal/privacy/).
 
+## Popular catalog APIs
+
+- [Steam Most Played Games API](https://cleanedweb.com/catalog/steam-most-played-games-api/?utm_source=dify&utm_medium=plugin): top Steam games by current players
+- [Steam Game Reviews API](https://cleanedweb.com/catalog/steam-game-reviews-api/?utm_source=dify&utm_medium=plugin): reviews of a game with playtime and votes
+- [GitHub Topic Repositories API](https://cleanedweb.com/catalog/github-topics-repositories-api/?utm_source=dify&utm_medium=plugin): public repositories under a topic
+- [Y Combinator Startup Jobs API](https://cleanedweb.com/catalog/y-combinator-startup-jobs-api/?utm_source=dify&utm_medium=plugin): startup jobs with batch and salary range
+- [Craigslist Job Listings API](https://cleanedweb.com/catalog/craigslist-job-listings-api/?utm_source=dify&utm_medium=plugin): local job posts by city and keyword
+- [Reddit Subreddit Posts API](https://cleanedweb.com/catalog/reddit-subreddit-posts-api/?utm_source=dify&utm_medium=plugin): posts of a public subreddit
+- [Docker Hub Images API](https://cleanedweb.com/catalog/docker-hub-images-api/?utm_source=dify&utm_medium=plugin): image search with pulls and stars
+- [Browse the whole catalog](https://cleanedweb.com/catalog/?utm_source=dify&utm_medium=plugin)
+
 ## Support
 
 info@cleanedweb.com · [Docs](https://cleanedweb.com/docs/?utm_source=dify&utm_medium=plugin) ·
