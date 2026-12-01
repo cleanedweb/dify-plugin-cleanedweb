@@ -1,0 +1,37 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      # The plugin manifest pins the Dify runner to Python 3.12.
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Install
+        run: python -m pip install -r requirements-dev.txt
+      - name: Lint
+        run: ruff check .
+      - name: Manifest and tool definitions parse
+        run: |
+          python - <<'PY'
+          import glob
+          import yaml
+
+          for path in ["manifest.yaml", "provider/cleanedweb.yaml", *sorted(glob.glob("tools/*.yaml"))]:
+              yaml.safe_load(open(path))
+              print("ok", path)
+          PY
+      - name: Plugin entry point and tools import
+        run: python -c "import main, provider.cleanedweb, tools.find_api, tools.get_api, tools.run_api"
+      - name: Test
+        run: python -m pytest -q
