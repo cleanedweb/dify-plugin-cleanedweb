@@ -7,13 +7,25 @@ import re
 from typing import Any
 
 from cleanedweb import CleanedWeb
-from cleanedweb.models import ApiContract, CatalogApi, EndpointContract
+from cleanedweb.exceptions import CleanedWebError
+from cleanedweb.models import (
+    ApiContract,
+    CatalogApi,
+    CategoryFilters,
+    EndpointContract,
+    FilterValue,
+    RunChanges,
+)
 
 SITE_URL = "https://cleanedweb.com"
 HTTP_TIMEOUT_SECONDS = 30.0
 SAMPLE_RECORDS = 3
 SAMPLE_TEXT_CHARS = 300
 INPUT_EXAMPLES = 10
+FILTER_VALUES = 50
+CHANGE_EVENTS = 50
+ERROR_DETAIL_CHARS = 1500
+CHANGE_TYPES = ("new", "changed", "removed")
 STOP_WORDS = frozenset(
     ["a", "an", "and", "api", "apis", "by", "data", "for", "from", "in", "list", "of", "on", "the", "to", "with"]
 )
@@ -205,3 +217,123 @@ def describe_api(contract: ApiContract, endpoint_id: str) -> dict[str, Any]:
             "note": "sample_records were saved when the API was accepted; they are not a live run.",
         }
     )
+
+
+def error_text(exc: CleanedWebError) -> str:
+    """The SDK error, plus the valid keys or nearest values a refusal carries in `detail["details"]`."""
+    message = f"CleanedWeb error: {exc}"
+    detail = getattr(exc, "detail", None)
+    details = detail.get("details") if isinstance(detail, dict) else None
+    if details:
+        shown = json.dumps(details, ensure_ascii=False, default=str)
+        if len(shown) > ERROR_DETAIL_CHARS:
+            shown = shown[:ERROR_DETAIL_CHARS] + "…"
+        message += f" Details: {shown}"
+    return message
+
+
+def describe_value(value: FilterValue, budget: list[int]) -> dict[str, Any]:
+    budget[0] -= 1
+    children = []
+    for child in value.children:
+        if budget[0] <= 0:
+            break
+        children.append(describe_value(child, budget))
+    return compact({"value": value.value, "label": value.label, "count": value.count, "children": children})
+
+
+def describe_filters(result: CategoryFilters) -> dict[str, Any]:
+    """A category's filters for the model: key, kind, allowed values (capped) and range bounds."""
+    category = result.category
+    filters = []
+    for spec in result.filters:
+        values = None
+        if spec.values is not None:
+            budget = [FILTER_VALUES]
+            values = []
+            for value in spec.values:
+                if budget[0] <= 0:
+                    break
+                values.append(describe_value(value, budget))
+        shown = len(values) if values is not None else 0
+        total = spec.values_total if spec.values_total is not None else (len(spec.values or []) or None)
+        entry = compact(
+            {
+                "key": spec.key,
+                "label": spec.label,
+                "kind": spec.kind,
+                "multiple": spec.multiple,
+                "depends_on": spec.depends_on,
+                "range": compact(vars(spec.range)) if spec.range else None,
+                "values": values,
+                "values_total": total if total and total > shown else None,
+            }
+        )
+        if spec.values is None and spec.depends_on:
+            entry["note"] = "Values appear once a value of " + ", ".join(spec.depends_on) + " is chosen (pass it in filters)."
+        filters.append(entry)
+    return compact(
+        {
+            "category": compact(
+                {
+                    "value": category.value,
+                    "label": category.label,
+                    "path": category.path,
+                    "children": [describe_value(c, [FILTER_VALUES]) for c in category.children[:FILTER_VALUES]],
+                }
+            )
+            if category
+            else None,
+            "filters": filters,
+            "total": result.total,
+            "as_of": result.as_of,
+            "source": result.source,
+            "note": "Pass the chosen filters to run_api as input {\"filters\": {key: value}}.",
+        }
+    )
+
+
+def describe_changes(changes: RunChanges) -> dict[str, Any]:
+    events = [
+        compact(
+            {
+                "type": e.type,
+                "key": e.key,
+                "title": e.title,
+                "url": e.url,
+                "summary": e.summary,
+                "changes": [compact({"field": c.field, "before": shorten(c.before), "after": shorten(c.after)}) for c in e.changes],
+                "record": shorten(e.record),
+            }
+        )
+        for e in changes.events[:CHANGE_EVENTS]
+    ]
+    output = compact(
+        {
+            "run_id": changes.run_id,
+            "against": changes.against,
+            "baseline": changes.baseline,
+            "removed_checked": changes.removed_checked,
+            "removed_note": changes.removed_note,
+            "counts": changes.counts,
+            "identity": changes.identity,
+            "fields": changes.fields,
+            "fields_unseen": changes.fields_unseen,
+            "events": events,
+        }
+    )
+    output["baseline"] = changes.baseline
+    if changes.baseline:
+        output["note"] = "No earlier finished run of this API to compare with; this run is the baseline. Nothing is new, changed or removed yet."
+    elif len(changes.events) > len(events):
+        output["note"] = f"Showing {len(events)} of {len(changes.events)} events; narrow with on or fields."
+    return output
+
+
+def watched_events(value: Any) -> list[str]:
+    """The event types to keep (`new`, `changed`, `removed`); anything else is refused before a request."""
+    kinds = [k.lower() for k in split_list(value)]
+    unknown = [k for k in kinds if k not in CHANGE_TYPES]
+    if unknown:
+        raise InputError(f"'on' takes {', '.join(CHANGE_TYPES)} (comma-separated), not {', '.join(unknown)}.")
+    return kinds

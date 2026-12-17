@@ -1,0 +1,58 @@
+identity:
+  name: api_filters
+  author: cleanedweb
+  label:
+    en_US: Show a website API's filters
+description:
+  human:
+    en_US: List the filters (categories, brands, price ranges, toggles) a website API accepts, with their allowed values. Free; nothing runs.
+  llm: 'Free; nothing runs (one live page read). Use it before run_api on an API whose inputs include filters (get_api lists a "filters" input): it returns each filter''s key, kind (list, tree, toggle, range or text), allowed values with counts, range bounds and depends_on. A filter with depends_on has no values until a value of its parent is chosen: pass the choices so far in filters and call again. Then pass the final choice to run_api as input {"filters": {key: value}}. A value may be a code or a label; use a list for several values, {"min": 10, "max": 50} for a range, or true for a toggle. A refused call lists the valid keys or nearest values in its message.'
+parameters:
+  - name: api_id
+    type: string
+    required: true
+    form: llm
+    label:
+      en_US: API ID
+    human_description:
+      en_US: The api_id (generated_...) that Find a website API returned.
+    llm_description: The api_id (generated_...) that find_api returned.
+  - name: endpoint_id
+    type: string
+    required: true
+    form: llm
+    label:
+      en_US: Endpoint ID
+    human_description:
+      en_US: The endpoint_id that Find a website API or Show a website API returned.
+    llm_description: The endpoint_id that find_api or get_api returned.
+  - name: category
+    type: string
+    required: false
+    form: llm
+    label:
+      en_US: Category
+    human_description:
+      en_US: Optional. A category from an earlier answer of this tool; its filters are listed.
+    llm_description: Optional category value from an earlier answer of this tool (category.children); returns that category's filters.
+  - name: search
+    type: string
+    required: false
+    form: llm
+    label:
+      en_US: Search words
+    human_description:
+      en_US: Optional. Words for what you want, such as "camera". On its own it suggests categories.
+    llm_description: Optional words for what you want, such as "camera". Without a category it suggests categories.
+  - name: filters
+    type: string
+    required: false
+    form: llm
+    label:
+      en_US: Filters chosen so far (JSON)
+    human_description:
+      en_US: 'Optional. Filters chosen so far as a JSON object, such as {"brand": "Leica"}. Narrows the values of dependent filters.'
+    llm_description: 'Optional filters chosen so far as a JSON object, such as {"brand": "Leica"}; narrows the values of filters that depend on them.'
+extra:
+  python:
+    source: tools/api_filters.py

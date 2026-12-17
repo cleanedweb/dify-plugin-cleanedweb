@@ -24,6 +24,8 @@ tools:
   - tools/find_api.yaml
   - tools/get_api.yaml
   - tools/run_api.yaml
+  - tools/api_filters.yaml
+  - tools/run_changes.yaml
 extra:
   python:
     source: provider/cleanedweb.py

@@ -22,9 +22,11 @@ Source: https://github.com/cleanedweb/dify-plugin-cleanedweb
 | --- | --- | --- |
 | **Find a website API** (`find_api`) | Searches the catalog by topic words, website, category or the output fields you need. Returns `api_id`, `endpoint_id`, the site and key fields, best first. | Free |
 | **Show a website API** (`get_api`) | Shows an API's inputs (with allowed values and examples), output fields and up to three sample records saved when it was accepted. | Free |
+| **Show a website API's filters** (`api_filters`) | Lists the category filters an endpoint accepts (keys, kinds, allowed values, ranges) so you can pass `{"filters": {...}}` to `run_api`. One live page read; nothing runs. | Free |
 | **Run a website API** (`run_api`) | Runs an endpoint with your inputs and returns its records, whether the result passed its checks, and the units charged. | Per record delivered |
+| **Show what changed since an earlier run** (`run_changes`) | Compares a finished run (its `run_id`) with an earlier run of the same API and lists the records that are new, changed or removed. With no earlier run it answers `baseline: true`. | Free |
 
-An agent usually calls them in that order: find, show, run. In a workflow you can call **Run a website API**
+An agent usually calls them in that order: find, show, (filters), run, (changes). In a workflow you can call **Run a website API**
 directly with a known `api_id` and `endpoint_id`; copy them from the API's page in the
 [catalog](https://cleanedweb.com/catalog/?utm_source=dify&utm_medium=plugin).
 
@@ -39,11 +41,15 @@ directly with a known `api_id` and `endpoint_id`; copy them from the API's page 
 
 ## Usage
 
-- **Agent:** add the three tools and ask, for example, "List five GitHub repositories under the web-scraping topic
+- **Agent:** add the tools and ask, for example, "List five GitHub repositories under the web-scraping topic
   with their stars." The agent finds the API, reads its inputs and runs it.
 - **Workflow:** add **Run a website API**, set `api_id` and `endpoint_id`, and pass inputs as a JSON object such as
   `{"search": "rails"}`. Set **Max records** to what you need; each record delivered is charged. The records are in
   the tool's `json` output.
+- For an API whose inputs include `filters`, call **Show a website API's filters** first, then pass
+  `{"filters": {"brand": "Leica"}}` in the run's inputs. A value may be a code or a label, a list for several, `{"min": 10, "max": 50}` for a range, or `true` for a toggle.
+- To see what changed, pass a finished run's `run_id` to **Show what changed since an earlier run**. Run the same API
+  again later and ask again; the first run is only the baseline.
 - `accepted: false` means the run finished but failed a documented check; `problems` says which.
 - A run that takes longer than about 90 seconds returns `finished: false` with an `idempotency_key`. Call
   **Run a website API** again with the same `api_id`, `endpoint_id`, inputs and that key to wait for the same run;
